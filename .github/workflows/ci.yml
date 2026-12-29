@@ -1,0 +1,33 @@
+name: CI & Deploy to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ci:
+    uses: ykrivopalov/web-kit/.github/workflows/ci-webapp.yml@main
+    with:
+      node-version: '22'
+      check-command: npm run check
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: ci
+    permissions:
+      contents: write
+    uses: ykrivopalov/web-kit/.github/workflows/deploy-gh-pages.yml@main
+    with:
+      dist-dir: dist
+      publish-branch: gh-pages
+      node-version: '22'
+      build-command: npm run build

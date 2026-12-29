@@ -32,8 +32,9 @@ An interactive, responsive, and kid-friendly web drawing and coloring applicatio
   - Blank canvas mode for free drawing.
 - **🛡️ Accidental Clear Protection:**
   - Confirmation modal before clearing the drawing to prevent accidental loss of art.
-- **📱 Touch & Pointer Support:**
+- **📱 Touch, Pointer & PWA Support:**
   - Works seamlessly across desktop mice, touch screens, and styluses via HTML5 Pointer Events (`touch-action: none`).
+  - Installable as a standalone web app via `public/manifest.webmanifest` and `public/icon.svg`.
 
 ---
 
@@ -42,13 +43,20 @@ An interactive, responsive, and kid-friendly web drawing and coloring applicatio
 - **Framework:** [React 19](https://react.dev/)
 - **Bundler & Dev Server:** [Vite 5](https://vite.dev/)
 - **Canvas Rendering:** HTML5 2D Canvas API
-- **Deployment:** GitHub Pages via [`gh-pages`](https://www.npmjs.com/package/gh-pages)
+- **CI / Deployment:** GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml), using reusable workflows from [`ykrivopalov/web-kit`](https://github.com/ykrivopalov/web-kit)) publishing automatically to GitHub Pages (manual `npm run deploy` via [`gh-pages`](https://www.npmjs.com/package/gh-pages) is also supported)
 
 ### Project Structure
 
 ```
 kids-paint/
+├── .githooks/
+│   └── pre-push             # Pre-push hook running npm run check
+├── .github/
+│   └── workflows/
+│       └── ci.yml           # CI & automated GitHub Pages deploy via web-kit
 ├── public/
+│   ├── icon.svg             # App favicon & PWA icon
+│   └── manifest.webmanifest # Standalone PWA manifest
 ├── src/
 │   ├── assets/
 │   │   └── templates/       # SVG vector coloring outlines (car, cat, star, etc.)
@@ -67,6 +75,7 @@ kids-paint/
 ├── tests/
 │   └── floodFill.test.js    # Unit tests for flood fill algorithm and edge cases
 ├── vite.config.js           # Vite configuration with base path for GitHub Pages
+├── AGENTS.md                # Agent instructions (project specifics)
 ├── package.json
 └── README.md
 ```
@@ -106,13 +115,23 @@ Open your browser and navigate to:
 http://localhost:5173/kids-paint/
 ```
 
-### Running Tests
+### Running Checks & Tests
 
-Run the unit test suite:
+Run the full verification pipeline (ESLint, tests with coverage, and production build):
 
 ```bash
-npm test
+npm run check
 ```
+
+Individual commands:
+
+```bash
+npm run lint           # Run ESLint
+npm test               # Run unit tests (node --test)
+npm run test:coverage  # Run unit tests with coverage report
+```
+
+A pre-push git hook (`.githooks/pre-push`) is configured automatically on `npm install` and runs `npm run check`.
 
 ### Production Build
 
@@ -130,7 +149,9 @@ npm run preview
 
 ### Deployment
 
-Deploy to GitHub Pages:
+Every push to `main` runs CI and automatically deploys `dist/` to GitHub Pages via [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+
+Manual deployment is also available:
 
 ```bash
 npm run deploy

@@ -1,16 +1,18 @@
-# Agent Guidelines & Instructions
+# AGENTS.md
 
-## Project Source of Truth: `README.md`
+Project-specific instructions for `kids-paint`. Shared engineering, testing, git-hook, and deploy rules come from the `web-agent-kit` skills (`ts-webapp-workflow`, `webapp-preview-and-deploy`, `ts-webapp-bootstrap`).
 
-- [`README.md`](./README.md) contains all essential information about this project, including:
-  - Project overview and feature list.
-  - Tech stack, architecture, and directory structure.
-  - Setup, local development, build, and deployment instructions.
-  - Live deployment URLs.
+## Source of Truth
 
-## Agent Requirement: Keep Documentation Up-To-Date
+- [`README.md`](./README.md) is the single source of truth for features, architecture, structure, and setup. Consult it before changes and update it whenever features, scripts, dependencies, or workflows change.
 
-Whenever making changes to this repository (adding/modifying/removing features, components, scripts, dependencies, or changing architecture/workflows):
-1. **Always consult `README.md`** before making changes to understand existing conventions and structure.
-2. **Always update `README.md`** to reflect your changes before concluding your task.
-3. Keep instructions, command snippets, component descriptions, and feature lists accurate and aligned with the current state of the codebase.
+## Verification
+
+- `npm run check` — ESLint, `node --test --experimental-test-coverage`, and Vite production build.
+
+## Project Specifics
+
+- Stack: JavaScript/JSX + React 19 + Vite 5 (`base: '/kids-paint/'`). Do not migrate to TypeScript unless requested.
+- Keep pure canvas/color algorithms (like [`src/utils/floodFill.js`](./src/utils/floodFill.js)) decoupled from React components and covered by `node --test` unit tests in `tests/`.
+- PWA assets live in `public/icon.svg` and `public/manifest.webmanifest` (referenced via relative `./` paths in `index.html`).
+- Pushes to `main` run CI and deploy automatically to GitHub Pages via `.github/workflows/ci.yml`.
