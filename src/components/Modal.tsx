@@ -1,6 +1,10 @@
-import React from 'react';
+interface ModalProps {
+  message: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+}
 
-const Modal = ({ message, onConfirm, onCancel }) => {
+const Modal = ({ message, onConfirm, onCancel }: ModalProps) => {
   return (
     <div className="modal-overlay">
       <div className="modal">

@@ -1,4 +1,3 @@
-import React from 'react';
 import star from '../assets/templates/star.svg';
 import heart from '../assets/templates/heart.svg';
 import flower from '../assets/templates/flower.svg';
@@ -9,7 +8,13 @@ import rocket from '../assets/templates/rocket.svg';
 import tree from '../assets/templates/tree.svg';
 import sun from '../assets/templates/sun.svg';
 
-const TEMPLATES = [
+interface TemplateItem {
+    id: string;
+    src: string;
+    name: string;
+}
+
+const TEMPLATES: readonly TemplateItem[] = [
     { id: 'star', src: star, name: 'Звезда' },
     { id: 'heart', src: heart, name: 'Сердце' },
     { id: 'flower', src: flower, name: 'Цветок' },
@@ -21,7 +26,12 @@ const TEMPLATES = [
     { id: 'sun', src: sun, name: 'Солнышко' },
 ];
 
-const TemplateSelector = ({ activeTemplate, onSelect }) => {
+interface TemplateSelectorProps {
+    activeTemplate: string | null;
+    onSelect: (template: string | null) => void;
+}
+
+const TemplateSelector = ({ activeTemplate, onSelect }: TemplateSelectorProps) => {
     return (
         <div className="template-selector">
             <div className="section-label">Раскраски</div>

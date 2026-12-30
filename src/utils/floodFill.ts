@@ -2,12 +2,33 @@
  * Flood fill and color conversion utilities for Kids Paint.
  */
 
+import type { FillColor, RgbaColor } from '../types';
+
+export type { FillColor, RgbaColor };
+
+export interface FloodFillOptions {
+    /** The canvas ImageData array (RGBA). */
+    data: Uint8ClampedArray;
+    /** Canvas width in pixels. */
+    width: number;
+    /** Canvas height in pixels. */
+    height: number;
+    /** Click X coordinate. */
+    startX: number;
+    /** Click Y coordinate. */
+    startY: number;
+    /** RGBA target fill color (alpha defaults to 255). */
+    fillColor: FillColor;
+    /** Optional template overlay outline data. */
+    templateData?: Uint8ClampedArray | null;
+    /** Color difference tolerance (default 70). */
+    tolerance?: number;
+}
+
 /**
  * Converts a hex color string (#RGB, #RRGGBB) to [r, g, b, 255].
- * @param {string} hex
- * @returns {[number, number, number, number]}
  */
-export function hexToRgba(hex) {
+export function hexToRgba(hex: string | null | undefined): RgbaColor {
     if (!hex || typeof hex !== 'string') return [0, 0, 0, 255];
     let c = hex.trim();
     if (c.startsWith('#')) c = c.slice(1);
@@ -22,18 +43,19 @@ export function hexToRgba(hex) {
 
 /**
  * Converts HSL values to [r, g, b, 255].
- * @param {number} h Hue in degrees (0-360)
- * @param {number} s Saturation (0-1)
- * @param {number} l Lightness (0-1)
- * @returns {[number, number, number, number]}
+ * @param h Hue in degrees (0-360)
+ * @param s Saturation (0-1)
+ * @param l Lightness (0-1)
  */
-export function hslToRgb(h, s = 1, l = 0.5) {
+export function hslToRgb(h: number, s = 1, l = 0.5): RgbaColor {
     const normH = (((h % 360) + 360) % 360) / 360;
-    let r, g, b;
+    let r: number;
+    let g: number;
+    let b: number;
     if (s === 0) {
         r = g = b = l;
     } else {
-        const hue2rgb = (p, q, t) => {
+        const hue2rgb = (p: number, q: number, t: number): number => {
             let vt = t;
             if (vt < 0) vt += 1;
             if (vt > 1) vt -= 1;
@@ -54,16 +76,7 @@ export function hslToRgb(h, s = 1, l = 0.5) {
 /**
  * Performs a 4-way stack-based flood fill on canvas pixel data.
  *
- * @param {Object} options
- * @param {Uint8ClampedArray} options.data The canvas ImageData array (RGBA).
- * @param {number} options.width Canvas width in pixels.
- * @param {number} options.height Canvas height in pixels.
- * @param {number} options.startX Click X coordinate.
- * @param {number} options.startY Click Y coordinate.
- * @param {[number, number, number, number?]} options.fillColor RGBA target fill color.
- * @param {Uint8ClampedArray|null} [options.templateData] Optional template overlay outline data.
- * @param {number} [options.tolerance] Color difference tolerance (default 70).
- * @returns {boolean} True if any pixels were filled, false otherwise.
+ * @returns True if any pixels were filled, false otherwise.
  */
 export function floodFill({
     data,
@@ -73,8 +86,8 @@ export function floodFill({
     startY,
     fillColor,
     templateData = null,
-    tolerance = 70
-}) {
+    tolerance = 70,
+}: FloodFillOptions): boolean {
     if (startX < 0 || startX >= width || startY < 0 || startY >= height) {
         return false;
     }
@@ -112,7 +125,7 @@ export function floodFill({
     visited[startPos] = 1;
     stack[stackPtr++] = startPos;
 
-    const matchesTarget = (idx) => {
+    const matchesTarget = (idx: number): boolean => {
         // If template outline is present at this pixel, it acts as a boundary
         if (templateData && templateData[idx + 3] > 64) {
             return false;

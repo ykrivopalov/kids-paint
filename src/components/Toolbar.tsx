@@ -1,6 +1,6 @@
-import React from 'react';
+import type { BrushSize, StampType, Tool } from '../types';
 
-const COLORS = [
+const COLORS: readonly string[] = [
     'RAINBOW', // Special rainbow gradient color
     '#FF0000', // Red
     '#FF4500', // OrangeRed
@@ -31,6 +31,20 @@ const COLORS = [
     '#FFFFFF', // White (for erasing or drawing on colored bg if added later)
 ];
 
+interface ToolbarProps {
+    activeColor: string;
+    setActiveColor: (color: string) => void;
+    activeTool: Tool;
+    setActiveTool: (tool: Tool) => void;
+    activeStamp: StampType;
+    setActiveStamp: (stamp: StampType) => void;
+    activeEmoji: string;
+    onClear: () => void;
+    onDownload: () => void;
+    brushSize: BrushSize;
+    setBrushSize: (size: BrushSize) => void;
+}
+
 const Toolbar = ({
     activeColor,
     setActiveColor,
@@ -42,8 +56,8 @@ const Toolbar = ({
     onClear,
     onDownload,
     brushSize,
-    setBrushSize
-}) => {
+    setBrushSize,
+}: ToolbarProps) => {
     return (
         <div className="toolbar">
             <div className="section-label">Цвета</div>

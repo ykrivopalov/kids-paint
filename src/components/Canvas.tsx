@@ -1,17 +1,42 @@
-import React, { useRef, useEffect, useImperativeHandle, forwardRef, useCallback } from 'react';
+import { useRef, useEffect, useImperativeHandle, useCallback } from 'react';
+import type { PointerEvent, Ref } from 'react';
 import { floodFill, hexToRgba, hslToRgb } from '../utils/floodFill';
+import type { BrushSize, CanvasHandle, FillColor, StampType, Tool } from '../types';
 
-const Canvas = forwardRef(({ color, tool, stamp = 'star', emoji = '😀', brushSize, activeTemplate }, ref) => {
-    const canvasRef = useRef(null);
+interface Point {
+    x: number;
+    y: number;
+}
+
+interface CanvasProps {
+    color: string;
+    tool: Tool;
+    stamp?: StampType;
+    emoji?: string;
+    brushSize: BrushSize;
+    activeTemplate: string | null;
+    ref?: Ref<CanvasHandle>;
+}
+
+const Canvas = ({
+    color,
+    tool,
+    stamp = 'star',
+    emoji = '😀',
+    brushSize,
+    activeTemplate,
+    ref,
+}: CanvasProps) => {
+    const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const isDrawingRef = useRef(false);
-    const contextRef = useRef(null);
+    const contextRef = useRef<CanvasRenderingContext2D | null>(null);
     const hueRef = useRef(0);
-    const lastStampPosRef = useRef(null);
+    const lastStampPosRef = useRef<Point | null>(null);
     const lastStampTimeRef = useRef(0);
-    const templateImgRef = useRef(null);
-    const templateDataRef = useRef(null);
+    const templateImgRef = useRef<HTMLImageElement | null>(null);
+    const templateDataRef = useRef<Uint8ClampedArray | null>(null);
 
-    const updateTemplateData = useCallback((img = templateImgRef.current) => {
+    const updateTemplateData = useCallback((img: HTMLImageElement | null = templateImgRef.current) => {
         const canvas = canvasRef.current;
         if (!canvas || !img) {
             templateDataRef.current = null;
@@ -58,16 +83,18 @@ const Canvas = forwardRef(({ color, tool, stamp = 'star', emoji = '😀', brushS
     // Initialize Canvas
     useEffect(() => {
         const canvas = canvasRef.current;
+        if (!canvas) return;
 
         // Set drawing buffer size to match client size for high DPI or full screen
         const updateSize = () => {
             canvas.width = window.innerWidth;
             canvas.height = window.innerHeight;
             // set white background initially
-            const ctx = canvas.getContext("2d", { willReadFrequently: true });
-            ctx.lineCap = "round";
-            ctx.lineJoin = "round";
-            ctx.fillStyle = "white";
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            if (!ctx) return;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.fillStyle = 'white';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
             contextRef.current = ctx;
         };
@@ -90,30 +117,33 @@ const Canvas = forwardRef(({ color, tool, stamp = 'star', emoji = '😀', brushS
     useImperativeHandle(ref, () => ({
         clearCanvas: () => {
             const canvas = canvasRef.current;
-            const context = canvas.getContext("2d");
-            context.fillStyle = "white";
+            if (!canvas) return;
+            const context = canvas.getContext('2d');
+            if (!context) return;
+            context.fillStyle = 'white';
             context.fillRect(0, 0, canvas.width, canvas.height);
         },
         download: () => {
             const canvas = canvasRef.current;
+            if (!canvas) return;
             const link = document.createElement('a');
             link.download = 'my-painting.png';
             link.href = canvas.toDataURL();
             link.click();
-        }
+        },
     }));
 
-    const getCoordinates = (event) => {
+    const getCoordinates = (event: PointerEvent<HTMLCanvasElement>): Point => {
         const canvas = canvasRef.current;
         if (!canvas) return { x: 0, y: 0 };
         const rect = canvas.getBoundingClientRect();
         return {
             x: event.clientX - rect.left,
-            y: event.clientY - rect.top
+            y: event.clientY - rect.top,
         };
     };
 
-    const drawStar = (ctx, cx, cy, radius, fillStyle) => {
+    const drawStar = (ctx: CanvasRenderingContext2D, cx: number, cy: number, radius: number, fillStyle: string) => {
         const spikes = 5;
         const innerRadius = radius * 0.48;
         let rot = -Math.PI / 2;
@@ -140,7 +170,7 @@ const Canvas = forwardRef(({ color, tool, stamp = 'star', emoji = '😀', brushS
         ctx.restore();
     };
 
-    const drawHeart = (ctx, cx, cy, size, fillStyle) => {
+    const drawHeart = (ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number, fillStyle: string) => {
         ctx.save();
         ctx.beginPath();
         ctx.translate(cx, cy);
@@ -157,7 +187,7 @@ const Canvas = forwardRef(({ color, tool, stamp = 'star', emoji = '😀', brushS
         ctx.restore();
     };
 
-    const drawFlower = (ctx, cx, cy, size, fillStyle) => {
+    const drawFlower = (ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number, fillStyle: string) => {
         ctx.save();
         const numPetals = 5;
         const petalRadius = size * 0.45;
@@ -182,7 +212,7 @@ const Canvas = forwardRef(({ color, tool, stamp = 'star', emoji = '😀', brushS
         ctx.restore();
     };
 
-    const drawCircle = (ctx, cx, cy, radius, fillStyle) => {
+    const drawCircle = (ctx: CanvasRenderingContext2D, cx: number, cy: number, radius: number, fillStyle: string) => {
         ctx.save();
         ctx.beginPath();
         ctx.arc(cx, cy, radius * 0.85, 0, Math.PI * 2);
@@ -191,7 +221,7 @@ const Canvas = forwardRef(({ color, tool, stamp = 'star', emoji = '😀', brushS
         ctx.restore();
     };
 
-    const drawSparkleStar = (ctx, cx, cy, radius, fillStyle) => {
+    const drawSparkleStar = (ctx: CanvasRenderingContext2D, cx: number, cy: number, radius: number, fillStyle: string) => {
         ctx.save();
         ctx.beginPath();
         ctx.fillStyle = fillStyle;
@@ -204,37 +234,15 @@ const Canvas = forwardRef(({ color, tool, stamp = 'star', emoji = '😀', brushS
         ctx.restore();
     };
 
-    const drawSparkles = (ctx, cx, cy, size, fillStyle) => {
+    const drawSparkles = (ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number, fillStyle: string) => {
         drawSparkleStar(ctx, cx - size * 0.05, cy, size * 0.65, fillStyle);
         drawSparkleStar(ctx, cx + size * 0.45, cy - size * 0.4, size * 0.32, fillStyle);
         drawSparkleStar(ctx, cx - size * 0.4, cy + size * 0.4, size * 0.22, fillStyle);
     };
 
-
-    const stampShape = (x, y) => {
-        let currentFillColor = color;
-        if (color === 'RAINBOW') {
-            hueRef.current = (hueRef.current + 30) % 360;
-            currentFillColor = `hsl(${hueRef.current}, 100%, 50%)`;
-        }
-        const stampSize = brushSize === 5 ? 24 : brushSize === 15 ? 48 : 80;
-        if (stamp === 'heart') {
-            drawHeart(contextRef.current, x, y, stampSize, currentFillColor);
-        } else if (stamp === 'flower') {
-            drawFlower(contextRef.current, x, y, stampSize, currentFillColor);
-        } else if (stamp === 'circle') {
-            drawCircle(contextRef.current, x, y, stampSize, currentFillColor);
-        } else if (stamp === 'sparkles') {
-            drawSparkles(contextRef.current, x, y, stampSize, currentFillColor);
-        } else if (stamp === 'emoji') {
-            drawEmoji(x, y);
-        } else {
-            drawStar(contextRef.current, x, y, stampSize, currentFillColor);
-        }
-    };
-
-    const drawEmoji = (x, y) => {
+    const drawEmoji = (x: number, y: number) => {
         const ctx = contextRef.current;
+        if (!ctx) return;
         const emojiSize = brushSize === 5 ? 24 : brushSize === 15 ? 48 : 80;
         ctx.save();
         ctx.font = `${emojiSize}px serif`;
@@ -244,7 +252,31 @@ const Canvas = forwardRef(({ color, tool, stamp = 'star', emoji = '😀', brushS
         ctx.restore();
     };
 
-    const handleFill = (x, y) => {
+    const stampShape = (x: number, y: number) => {
+        const ctx = contextRef.current;
+        if (!ctx) return;
+        let currentFillColor = color;
+        if (color === 'RAINBOW') {
+            hueRef.current = (hueRef.current + 30) % 360;
+            currentFillColor = `hsl(${hueRef.current}, 100%, 50%)`;
+        }
+        const stampSize = brushSize === 5 ? 24 : brushSize === 15 ? 48 : 80;
+        if (stamp === 'heart') {
+            drawHeart(ctx, x, y, stampSize, currentFillColor);
+        } else if (stamp === 'flower') {
+            drawFlower(ctx, x, y, stampSize, currentFillColor);
+        } else if (stamp === 'circle') {
+            drawCircle(ctx, x, y, stampSize, currentFillColor);
+        } else if (stamp === 'sparkles') {
+            drawSparkles(ctx, x, y, stampSize, currentFillColor);
+        } else if (stamp === 'emoji') {
+            drawEmoji(x, y);
+        } else {
+            drawStar(ctx, x, y, stampSize, currentFillColor);
+        }
+    };
+
+    const handleFill = (x: number, y: number) => {
         const canvas = canvasRef.current;
         const ctx = contextRef.current || canvas?.getContext('2d');
         if (!canvas || !ctx) return;
@@ -254,7 +286,7 @@ const Canvas = forwardRef(({ color, tool, stamp = 'star', emoji = '😀', brushS
             updateTemplateData();
         }
 
-        let fillColor;
+        let fillColor: FillColor;
         if (color === 'RAINBOW') {
             hueRef.current = (hueRef.current + 35) % 360;
             fillColor = hslToRgb(hueRef.current, 1, 0.5);
@@ -274,7 +306,7 @@ const Canvas = forwardRef(({ color, tool, stamp = 'star', emoji = '😀', brushS
             startY: Math.floor(y),
             fillColor,
             templateData: templateDataRef.current,
-            tolerance: 70
+            tolerance: 70,
         });
 
         if (filled) {
@@ -282,47 +314,9 @@ const Canvas = forwardRef(({ color, tool, stamp = 'star', emoji = '😀', brushS
         }
     };
 
-    const startDrawing = (event) => {
-        event.preventDefault();
-        const { x, y } = getCoordinates(event);
-
-        if (tool === 'fill') {
-            handleFill(x, y);
-            return;
-        }
-
-        if (tool === 'stamp') {
-            stampShape(x, y);
-            lastStampPosRef.current = { x, y };
-            lastStampTimeRef.current = event.timeStamp;
-            isDrawingRef.current = true;
-            return;
-        }
-
-        if (color === 'RAINBOW') {
-            hueRef.current = (hueRef.current + 2) % 360;
-            contextRef.current.strokeStyle = `hsl(${hueRef.current}, 100%, 50%)`;
-        } else if (tool !== 'eraser') {
-            contextRef.current.strokeStyle = color;
-        }
-
-        contextRef.current.beginPath();
-        contextRef.current.moveTo(x, y);
-        isDrawingRef.current = true;
-
-        if (tool === 'spray') {
-            drawSpray(x, y);
-        }
-    };
-
-    const finishDrawing = () => {
-        if (contextRef.current && tool !== 'stamp' && tool !== 'fill') contextRef.current.closePath();
-        isDrawingRef.current = false;
-        lastStampPosRef.current = null;
-    };
-
-    const drawSpray = (x, y) => {
+    const drawSpray = (x: number, y: number) => {
         const context = contextRef.current;
+        if (!context) return;
         const density = 50; // Increased density for more intensity
 
         if (color === 'RAINBOW') {
@@ -340,9 +334,51 @@ const Canvas = forwardRef(({ color, tool, stamp = 'star', emoji = '😀', brushS
 
             context.fillRect(x + offsetX, y + offsetY, 1, 1);
         }
-    }
+    };
 
-    const draw = (event) => {
+    const startDrawing = (event: PointerEvent<HTMLCanvasElement>) => {
+        event.preventDefault();
+        const { x, y } = getCoordinates(event);
+
+        if (tool === 'fill') {
+            handleFill(x, y);
+            return;
+        }
+
+        if (tool === 'stamp') {
+            stampShape(x, y);
+            lastStampPosRef.current = { x, y };
+            lastStampTimeRef.current = event.timeStamp;
+            isDrawingRef.current = true;
+            return;
+        }
+
+        const ctx = contextRef.current;
+        if (!ctx) return;
+
+        if (color === 'RAINBOW') {
+            hueRef.current = (hueRef.current + 2) % 360;
+            ctx.strokeStyle = `hsl(${hueRef.current}, 100%, 50%)`;
+        } else if (tool !== 'eraser') {
+            ctx.strokeStyle = color;
+        }
+
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        isDrawingRef.current = true;
+
+        if (tool === 'spray') {
+            drawSpray(x, y);
+        }
+    };
+
+    const finishDrawing = () => {
+        if (contextRef.current && tool !== 'stamp' && tool !== 'fill') contextRef.current.closePath();
+        isDrawingRef.current = false;
+        lastStampPosRef.current = null;
+    };
+
+    const draw = (event: PointerEvent<HTMLCanvasElement>) => {
         if (!isDrawingRef.current) {
             return;
         }
@@ -376,14 +412,16 @@ const Canvas = forwardRef(({ color, tool, stamp = 'star', emoji = '😀', brushS
         if (tool === 'spray') {
             drawSpray(x, y);
         } else {
+            const ctx = contextRef.current;
+            if (!ctx) return;
             if (color === 'RAINBOW') {
                 hueRef.current = (hueRef.current + 2) % 360;
-                contextRef.current.strokeStyle = `hsl(${hueRef.current}, 100%, 50%)`;
+                ctx.strokeStyle = `hsl(${hueRef.current}, 100%, 50%)`;
             }
-            contextRef.current.lineTo(x, y);
-            contextRef.current.stroke();
-            contextRef.current.beginPath();
-            contextRef.current.moveTo(x, y);
+            ctx.lineTo(x, y);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(x, y);
         }
     };
 
@@ -402,10 +440,10 @@ const Canvas = forwardRef(({ color, tool, stamp = 'star', emoji = '😀', brushS
                 userSelect: 'none',
                 WebkitUserSelect: 'none',
                 display: 'block',
-                cursor: tool === 'eraser' ? 'cell' : tool === 'stamp' ? 'pointer' : 'crosshair'
+                cursor: tool === 'eraser' ? 'cell' : tool === 'stamp' ? 'pointer' : 'crosshair',
             }}
         />
     );
-});
+};
 
 export default Canvas;

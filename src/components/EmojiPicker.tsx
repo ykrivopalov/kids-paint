@@ -1,6 +1,4 @@
-import React from 'react';
-
-const EMOJI_LIST = [
+const EMOJI_LIST: readonly string[] = [
     '😀', '😂', '🥰', '😎', '🤩', '😜', '🥳', '😺',
     '❤️', '🧡', '💛', '💚', '💙', '💜', '🖤', '💖',
     '⭐', '🌟', '✨', '💫', '🔥', '💥', '❄️', '🌈',
@@ -14,7 +12,12 @@ const EMOJI_LIST = [
     '👽', '🤖', '👻', '💩', '🎃', '☠️', '👾', '🧲',
 ];
 
-const EmojiPicker = ({ activeEmoji, onSelect }) => {
+interface EmojiPickerProps {
+    activeEmoji: string;
+    onSelect: (emoji: string) => void;
+}
+
+const EmojiPicker = ({ activeEmoji, onSelect }: EmojiPickerProps) => {
     return (
         <div className="emoji-picker">
             <div className="emoji-list">

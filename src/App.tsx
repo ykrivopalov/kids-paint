@@ -1,34 +1,35 @@
-import { useState, useRef } from 'react'
-import Canvas from './components/Canvas'
-import Toolbar from './components/Toolbar'
-import Modal from './components/Modal'
-import TemplateSelector from './components/TemplateSelector'
-import EmojiPicker from './components/EmojiPicker'
-import './App.css'
+import { useState, useRef } from 'react';
+import Canvas from './components/Canvas';
+import Toolbar from './components/Toolbar';
+import Modal from './components/Modal';
+import TemplateSelector from './components/TemplateSelector';
+import EmojiPicker from './components/EmojiPicker';
+import type { BrushSize, CanvasHandle, StampType, Tool } from './types';
+import './App.css';
 
 function App() {
-  const [color, setColor] = useState('#FF0000')
-  const [tool, setTool] = useState('brush')
-  const [brushSize, setBrushSize] = useState(15)
-  const [showClearModal, setShowClearModal] = useState(false)
-  const [flash, setFlash] = useState(false)
-  const [activeTemplate, setActiveTemplate] = useState(null)
-  const [activeStamp, setActiveStamp] = useState('star')
-  const [activeEmoji, setActiveEmoji] = useState('😀')
-  const canvasRef = useRef(null)
+  const [color, setColor] = useState('#FF0000');
+  const [tool, setTool] = useState<Tool>('brush');
+  const [brushSize, setBrushSize] = useState<BrushSize>(15);
+  const [showClearModal, setShowClearModal] = useState(false);
+  const [flash, setFlash] = useState(false);
+  const [activeTemplate, setActiveTemplate] = useState<string | null>(null);
+  const [activeStamp, setActiveStamp] = useState<StampType>('star');
+  const [activeEmoji, setActiveEmoji] = useState('😀');
+  const canvasRef = useRef<CanvasHandle | null>(null);
 
   const handleClearRequest = () => {
     setShowClearModal(true);
-  }
+  };
 
   const confirmClear = () => {
-    canvasRef.current?.clearCanvas()
-    setShowClearModal(false)
-  }
+    canvasRef.current?.clearCanvas();
+    setShowClearModal(false);
+  };
 
   const cancelClear = () => {
-    setShowClearModal(false)
-  }
+    setShowClearModal(false);
+  };
 
   const handleCameraClick = () => {
     // Trigger flash effect
@@ -36,7 +37,7 @@ function App() {
     setTimeout(() => setFlash(false), 500);
 
     // canvasRef.current?.download() // Disabled for now
-  }
+  };
 
   return (
     <div className="app-container">
@@ -94,7 +95,7 @@ function App() {
         />
       </div>
     </div>
-  )
+  );
 }
 
-export default App
+export default App;
