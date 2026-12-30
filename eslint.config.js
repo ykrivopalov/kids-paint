@@ -22,19 +22,12 @@ export default defineConfig([
     },
   },
   {
-    files: ['tests/**/*.{js,jsx}'],
-    extends: [js.configs.recommended],
+    files: ['tests/**/*.{ts,tsx}'],
+    extends: [js.configs.recommended, ...tseslint.configs.recommended],
     languageOptions: {
-      ecmaVersion: 2020,
+      ecmaVersion: 2022,
       globals: { ...globals.browser, ...globals.node },
-      parserOptions: {
-        ecmaVersion: 'latest',
-        ecmaFeatures: { jsx: true },
-        sourceType: 'module',
-      },
-    },
-    rules: {
-      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+      sourceType: 'module',
     },
   },
   {

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { hexToRgba, hslToRgb, floodFill } from '../src/utils/floodFill';
+import type { RgbaColor } from '../src/types';
 
 describe('hexToRgba', () => {
     it('converts standard 6-digit hex colors correctly', () => {
@@ -27,7 +28,6 @@ describe('hexToRgba', () => {
         expect(hexToRgba('')).toEqual([0, 0, 0, 255]);
         expect(hexToRgba(undefined)).toEqual([0, 0, 0, 255]);
         expect(hexToRgba(null)).toEqual([0, 0, 0, 255]);
-        expect(hexToRgba(123)).toEqual([0, 0, 0, 255]);
     });
 });
 
@@ -63,7 +63,7 @@ describe('hslToRgb', () => {
     });
 });
 
-function createSolidCanvas(width, height, color = [255, 255, 255, 255]) {
+function createSolidCanvas(width: number, height: number, color: RgbaColor = [255, 255, 255, 255]): Uint8ClampedArray {
     const data = new Uint8ClampedArray(width * height * 4);
     for (let i = 0; i < data.length; i += 4) {
         data[i] = color[0];
@@ -74,12 +74,12 @@ function createSolidCanvas(width, height, color = [255, 255, 255, 255]) {
     return data;
 }
 
-function getPixel(data, width, x, y) {
+function getPixel(data: Uint8ClampedArray, width: number, x: number, y: number): RgbaColor {
     const idx = (y * width + x) * 4;
     return [data[idx], data[idx + 1], data[idx + 2], data[idx + 3]];
 }
 
-function setPixel(data, width, x, y, color) {
+function setPixel(data: Uint8ClampedArray, width: number, x: number, y: number, color: RgbaColor): void {
     const idx = (y * width + x) * 4;
     data[idx] = color[0];
     data[idx + 1] = color[1];
@@ -270,7 +270,7 @@ describe('floodFill', () => {
         const H = 5;
         // L-shape surrounded by black
         const lData = createSolidCanvas(W, H, [0, 0, 0, 255]);
-        const lCells = [[1, 1], [1, 2], [1, 3], [2, 3], [3, 3]];
+        const lCells: ReadonlyArray<[number, number]> = [[1, 1], [1, 2], [1, 3], [2, 3], [3, 3]];
         for (const [x, y] of lCells) {
             setPixel(lData, W, x, y, [255, 255, 255, 255]);
         }

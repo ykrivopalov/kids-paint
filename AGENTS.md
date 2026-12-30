@@ -8,11 +8,12 @@ Project-specific instructions for `kids-paint`. Shared engineering, testing, git
 
 ## Verification
 
-- `npm run check` — ESLint, `node --test --experimental-test-coverage`, and Vite production build.
+- `npm run check` — ESLint, TypeScript typecheck (`tsc`), Vitest tests with coverage, and Vite production build.
 
 ## Project Specifics
 
-- Stack: JavaScript/JSX + React 19 + Vite 5 (`base: '/kids-paint/'`). Do not migrate to TypeScript unless requested.
-- Keep pure canvas/color algorithms (like [`src/utils/floodFill.js`](./src/utils/floodFill.js)) decoupled from React components and covered by `node --test` unit tests in `tests/`.
+- Stack: TypeScript/TSX (`strict: true`, `erasableSyntaxOnly: true`) + React 19 + Vite 5 (`base: '/kids-paint/'`).
+- Shared domain types live in [`src/types.ts`](./src/types.ts). Keep pure canvas/color algorithms (like [`src/utils/floodFill.ts`](./src/utils/floodFill.ts)) decoupled from React components and covered by unit tests in `tests/`.
+- Tests run with Vitest + `jsdom` + `@testing-library/react` (`tests/*.test.{ts,tsx}`), using typed canvas mocks from [`tests/helpers/mockCanvas.ts`](./tests/helpers/mockCanvas.ts).
 - PWA assets live in `public/icon.svg` and `public/manifest.webmanifest` (referenced via relative `./` paths in `index.html`).
 - Pushes to `main` run CI and deploy automatically to GitHub Pages via `.github/workflows/ci.yml`.

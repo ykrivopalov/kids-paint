@@ -2,60 +2,24 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createRef } from 'react';
 import { render, fireEvent } from '@testing-library/react';
 import Canvas from '../src/components/Canvas';
+import type { BrushSize, CanvasHandle, StampType } from '../src/types';
+import { asRenderingContext2D, createMockCanvasContext, type MockCanvasContext } from './helpers/mockCanvas';
 
-function createStatefulMockContext(width, height) {
-    const buffer = new Uint8ClampedArray(width * height * 4);
-    buffer.fill(255);
-
-    const ctx = {
-        buffer,
-        lineCap: 'butt',
-        lineJoin: 'miter',
-        fillStyle: '',
-        strokeStyle: '',
-        lineWidth: 1,
-        font: '',
-        textAlign: 'start',
-        textBaseline: 'alphabetic',
-        fillStyles: [],
-        fillRect: vi.fn(),
-        beginPath: vi.fn(),
-        moveTo: vi.fn(),
-        lineTo: vi.fn(),
-        stroke: vi.fn(),
-        closePath: vi.fn(),
-        save: vi.fn(),
-        restore: vi.fn(),
-        translate: vi.fn(),
-        scale: vi.fn(),
-        bezierCurveTo: vi.fn(),
-        quadraticCurveTo: vi.fn(),
-        arc: vi.fn(),
-        fill: vi.fn(function () {
-            ctx.fillStyles.push(ctx.fillStyle);
-        }),
-        fillText: vi.fn(),
-        drawImage: vi.fn(),
-        getImageData: vi.fn((_x, _y, w, h) => ({
-            data: new Uint8ClampedArray(buffer.subarray(0, w * h * 4)),
-            width: w,
-            height: h,
-        })),
-        putImageData: vi.fn((imgData) => {
-            buffer.set(imgData.data.subarray(0, buffer.length));
-        }),
-    };
-
-    return ctx;
+function getCanvas(container: HTMLElement): HTMLCanvasElement {
+    const canvas = container.querySelector('canvas');
+    if (!canvas) {
+        throw new Error('Expected <canvas> element to be rendered');
+    }
+    return canvas;
 }
 
 describe('Canvas', () => {
     const W = 40;
     const H = 40;
-    let origInnerWidth;
-    let origInnerHeight;
-    let mainCtx;
-    let offCtx;
+    let origInnerWidth: number;
+    let origInnerHeight: number;
+    let mainCtx: MockCanvasContext;
+    let offCtx: MockCanvasContext;
 
     beforeEach(() => {
         origInnerWidth = window.innerWidth;
@@ -63,12 +27,11 @@ describe('Canvas', () => {
         window.innerWidth = W;
         window.innerHeight = H;
 
-        mainCtx = createStatefulMockContext(W, H);
-        offCtx = createStatefulMockContext(W, H);
-        offCtx.buffer.fill(0);
+        mainCtx = createMockCanvasContext(W, H, 255);
+        offCtx = createMockCanvasContext(W, H, 0);
 
-        vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function () {
-            return this.isConnected ? mainCtx : offCtx;
+        vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
+            return asRenderingContext2D(this.isConnected ? mainCtx : offCtx);
         });
 
         vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue({
@@ -112,7 +75,7 @@ describe('Canvas', () => {
         const { container } = render(
             <Canvas color="#0000FF" tool="brush" brushSize={5} activeTemplate={null} />
         );
-        const canvas = container.querySelector('canvas');
+        const canvas = getCanvas(container);
 
         fireEvent.pointerDown(canvas, { clientX: 5, clientY: 6 });
         fireEvent.pointerMove(canvas, { clientX: 10, clientY: 12 });
@@ -128,9 +91,8 @@ describe('Canvas', () => {
         const { container: rainbowContainer } = render(
             <Canvas color="RAINBOW" tool="brush" brushSize={5} activeTemplate={null} />
         );
-        const rainbowCanvas = rainbowContainer.querySelector('canvas');
+        const rainbowCanvas = getCanvas(rainbowContainer);
         mainCtx.strokeStyle = '';
-        vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(mainCtx);
 
         fireEvent.pointerDown(rainbowCanvas, { clientX: 1, clientY: 1 });
         expect(mainCtx.strokeStyle).toMatch(/^hsl\(\d+, 100%, 50%\)$/);
@@ -145,7 +107,7 @@ describe('Canvas', () => {
         const { container } = render(
             <Canvas color="#FF0000" tool="brush" brushSize={15} activeTemplate={null} />
         );
-        const canvas = container.querySelector('canvas');
+        const canvas = getCanvas(container);
 
         fireEvent.pointerDown(canvas, { clientX: 2, clientY: 2 });
         fireEvent.pointerLeave(canvas);
@@ -164,7 +126,7 @@ describe('Canvas', () => {
         const { container } = render(
             <Canvas color="RAINBOW" tool="spray" brushSize={15} activeTemplate={null} />
         );
-        const canvas = container.querySelector('canvas');
+        const canvas = getCanvas(container);
         mainCtx.fillRect.mockClear();
 
         fireEvent.pointerDown(canvas, { clientX: 10, clientY: 10 });
@@ -177,10 +139,10 @@ describe('Canvas', () => {
     });
 
     it('places all geometric stamps and uses contrast center for yellow flowers', () => {
-        const stamps = ['star', 'heart', 'flower', 'circle', 'sparkles'];
+        const stamps: readonly StampType[] = ['star', 'heart', 'flower', 'circle', 'sparkles'];
         for (const stamp of stamps) {
-            const ctx = createStatefulMockContext(W, H);
-            vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx);
+            const ctx = createMockCanvasContext(W, H, 255);
+            vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(asRenderingContext2D(ctx));
             const { container, unmount } = render(
                 <Canvas
                     color={stamp === 'flower' ? '#FFFF00' : '#FF0000'}
@@ -190,8 +152,7 @@ describe('Canvas', () => {
                     activeTemplate={null}
                 />
             );
-            const canvas = container.querySelector('canvas');
-            fireEvent.pointerDown(canvas, { clientX: 20, clientY: 20, timeStamp: 100 });
+            fireEvent.pointerDown(getCanvas(container), { clientX: 20, clientY: 20, timeStamp: 100 });
             expect(ctx.fill).toHaveBeenCalled();
 
             if (stamp === 'heart') {
@@ -209,43 +170,42 @@ describe('Canvas', () => {
         }
 
         // Non-yellow flower uses #FFD700 center core
-        const redFlowerCtx = createStatefulMockContext(W, H);
-        vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(redFlowerCtx);
+        const redFlowerCtx = createMockCanvasContext(W, H, 255);
+        vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(asRenderingContext2D(redFlowerCtx));
         const { container } = render(
             <Canvas color="#FF0000" tool="stamp" stamp="flower" brushSize={15} activeTemplate={null} />
         );
-        fireEvent.pointerDown(container.querySelector('canvas'), { clientX: 20, clientY: 20 });
+        fireEvent.pointerDown(getCanvas(container), { clientX: 20, clientY: 20 });
         expect(redFlowerCtx.fillStyles).toContain('#FFD700');
     });
 
     it('renders emoji stamps scaled by brushSize and throttles drag stamping', () => {
-        const expectedSizes = [
+        const expectedSizes: ReadonlyArray<readonly [BrushSize, string]> = [
             [5, '24px serif'],
             [15, '48px serif'],
             [30, '80px serif'],
         ];
         for (const [size, font] of expectedSizes) {
-            const ctx = createStatefulMockContext(W, H);
-            vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx);
+            const ctx = createMockCanvasContext(W, H, 255);
+            vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(asRenderingContext2D(ctx));
             const { container, unmount } = render(
                 <Canvas color="#FF0000" tool="stamp" stamp="emoji" emoji="🚀" brushSize={size} activeTemplate={null} />
             );
-            const canvas = container.querySelector('canvas');
-            fireEvent.pointerDown(canvas, { clientX: 10, clientY: 10, timeStamp: 100 });
+            fireEvent.pointerDown(getCanvas(container), { clientX: 10, clientY: 10, timeStamp: 100 });
             expect(ctx.font).toBe(font);
             expect(ctx.fillText).toHaveBeenCalledWith('🚀', 10, 10);
             unmount();
         }
 
         // Drag-stamping throttling (for brushSize=5, itemSize=24, minDistance=32.4, minDelay=120)
-        const dragCtx = createStatefulMockContext(W, H);
-        vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(dragCtx);
+        const dragCtx = createMockCanvasContext(W, H, 255);
+        vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(asRenderingContext2D(dragCtx));
         const { container } = render(
             <Canvas color="#FF0000" tool="stamp" stamp="emoji" emoji="⭐" brushSize={5} activeTemplate={null} />
         );
-        const canvas = container.querySelector('canvas');
+        const canvas = getCanvas(container);
 
-        const dispatchPointer = (type, clientX, clientY, timeStamp) => {
+        const dispatchPointer = (type: string, clientX: number, clientY: number, timeStamp: number) => {
             const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX, clientY });
             Object.defineProperty(event, 'timeStamp', { value: timeStamp });
             canvas.dispatchEvent(event);
@@ -275,22 +235,19 @@ describe('Canvas', () => {
         const { container } = render(
             <Canvas color="#FF0000" tool="fill" brushSize={15} activeTemplate={null} />
         );
-        const canvas = container.querySelector('canvas');
-
-        fireEvent.pointerDown(canvas, { clientX: 5, clientY: 5 });
+        fireEvent.pointerDown(getCanvas(container), { clientX: 5, clientY: 5 });
         expect(mainCtx.putImageData).toHaveBeenCalledTimes(1);
         expect(mainCtx.buffer[0]).toBe(255);
         expect(mainCtx.buffer[1]).toBe(0);
         expect(mainCtx.buffer[2]).toBe(0);
 
-        const rainbowCtx = createStatefulMockContext(W, H);
-        vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(rainbowCtx);
+        const rainbowCtx = createMockCanvasContext(W, H, 255);
+        vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(asRenderingContext2D(rainbowCtx));
         const { container: rainbowContainer } = render(
             <Canvas color="RAINBOW" tool="fill" brushSize={15} activeTemplate={null} />
         );
-        fireEvent.pointerDown(rainbowContainer.querySelector('canvas'), { clientX: 5, clientY: 5 });
+        fireEvent.pointerDown(getCanvas(rainbowContainer), { clientX: 5, clientY: 5 });
         expect(rainbowCtx.putImageData).toHaveBeenCalledTimes(1);
-        // Should no longer be white
         expect(rainbowCtx.buffer.slice(0, 3)).not.toEqual(new Uint8ClampedArray([255, 255, 255]));
     });
 
@@ -301,13 +258,13 @@ describe('Canvas', () => {
             offCtx.buffer[idx + 3] = 255;
         }
 
-        const createdImages = [];
+        const createdImages: MockImage[] = [];
         class MockImage {
+            crossOrigin = '';
+            src = '';
+            onload: (() => void) | null = null;
+            complete = true;
             constructor() {
-                this.crossOrigin = '';
-                this.src = '';
-                this.onload = null;
-                this.complete = true;
                 createdImages.push(this);
             }
         }
@@ -317,9 +274,9 @@ describe('Canvas', () => {
             <Canvas color="#00FF00" tool="fill" brushSize={15} activeTemplate="star.svg" />
         );
         expect(createdImages).toHaveLength(1);
-        createdImages[0].onload();
+        createdImages[0].onload?.();
 
-        fireEvent.pointerDown(container.querySelector('canvas'), { clientX: 5, clientY: 5 });
+        fireEvent.pointerDown(getCanvas(container), { clientX: 5, clientY: 5 });
         expect(mainCtx.putImageData).toHaveBeenCalledTimes(1);
 
         // Left side filled green
@@ -331,23 +288,24 @@ describe('Canvas', () => {
     });
 
     it('exposes clearCanvas and download via imperative ref', () => {
-        const ref = createRef();
+        const ref = createRef<CanvasHandle>();
         render(<Canvas ref={ref} color="#FF0000" tool="brush" brushSize={15} activeTemplate={null} />);
 
+        expect(ref.current).not.toBeNull();
         mainCtx.fillRect.mockClear();
-        ref.current.clearCanvas();
+        ref.current?.clearCanvas();
         expect(mainCtx.fillStyle).toBe('white');
         expect(mainCtx.fillRect).toHaveBeenCalledWith(0, 0, W, H);
 
         vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,abc');
         const createdLink = { download: '', href: '', click: vi.fn() };
         const origCreateElement = document.createElement.bind(document);
-        vi.spyOn(document, 'createElement').mockImplementation((tag) => {
-            if (tag === 'a') return createdLink;
+        vi.spyOn(document, 'createElement').mockImplementation((tag: string) => {
+            if (tag === 'a') return createdLink as unknown as HTMLAnchorElement;
             return origCreateElement(tag);
         });
 
-        ref.current.download();
+        ref.current?.download();
         expect(createdLink.download).toBe('my-painting.png');
         expect(createdLink.href).toBe('data:image/png;base64,abc');
         expect(createdLink.click).toHaveBeenCalledTimes(1);

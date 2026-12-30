@@ -1,48 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import App from '../src/App';
-
-function createMockContext() {
-    return {
-        lineCap: 'butt',
-        lineJoin: 'miter',
-        fillStyle: '',
-        strokeStyle: '',
-        lineWidth: 1,
-        font: '',
-        textAlign: 'start',
-        textBaseline: 'alphabetic',
-        fillRect: vi.fn(),
-        beginPath: vi.fn(),
-        moveTo: vi.fn(),
-        lineTo: vi.fn(),
-        stroke: vi.fn(),
-        closePath: vi.fn(),
-        save: vi.fn(),
-        restore: vi.fn(),
-        translate: vi.fn(),
-        scale: vi.fn(),
-        bezierCurveTo: vi.fn(),
-        quadraticCurveTo: vi.fn(),
-        arc: vi.fn(),
-        fill: vi.fn(),
-        fillText: vi.fn(),
-        drawImage: vi.fn(),
-        getImageData: vi.fn((_x, _y, w, h) => ({
-            data: new Uint8ClampedArray(w * h * 4),
-            width: w,
-            height: h,
-        })),
-        putImageData: vi.fn(),
-    };
-}
+import { asRenderingContext2D, createMockCanvasContext, type MockCanvasContext } from './helpers/mockCanvas';
 
 describe('App', () => {
-    let mockCtx;
+    let mockCtx: MockCanvasContext;
 
     beforeEach(() => {
-        mockCtx = createMockContext();
-        vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(mockCtx);
+        mockCtx = createMockCanvasContext(40, 40, 0);
+        vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(asRenderingContext2D(mockCtx));
     });
 
     afterEach(() => {
@@ -62,9 +28,9 @@ describe('App', () => {
 
         expect(screen.getByTitle('Кисть').className).toContain('selected');
         expect(screen.getByTitle('#FF0000').className).toContain('selected');
-        expect(screen.getByText('●').disabled).toBe(true);
-        expect(screen.getByText('•').disabled).toBe(false);
-        expect(screen.getByText('⬤').disabled).toBe(false);
+        expect(screen.getByText<HTMLButtonElement>('●').disabled).toBe(true);
+        expect(screen.getByText<HTMLButtonElement>('•').disabled).toBe(false);
+        expect(screen.getByText<HTMLButtonElement>('⬤').disabled).toBe(false);
         expect(container.querySelector('canvas')).toBeTruthy();
     });
 
@@ -76,7 +42,9 @@ describe('App', () => {
         const brushBtn = screen.getByTitle('Кисть');
         const fillBtn = screen.getByTitle('Заливка');
         const sprayBtn = screen.getByTitle('Распылитель');
-        const starBtn = container.querySelector('.toolbar button[title="Звезда"]');
+        const starBtn = container.querySelector<HTMLButtonElement>('.toolbar button[title="Звезда"]');
+        expect(starBtn).not.toBeNull();
+        if (!starBtn) return;
 
         fireEvent.click(eraserBtn);
         expect(eraserBtn.className).toContain('selected');
@@ -107,7 +75,10 @@ describe('App', () => {
         expect(screen.getByTitle('Эмодзи').textContent).toBe('🦄');
         expect(screen.getByTitle('🦄').className).toContain('selected');
 
-        fireEvent.click(container.querySelector('.toolbar button[title="Сердце"]'));
+        const heartStampBtn = container.querySelector<HTMLButtonElement>('.toolbar button[title="Сердце"]');
+        expect(heartStampBtn).not.toBeNull();
+        if (!heartStampBtn) return;
+        fireEvent.click(heartStampBtn);
         expect(container.querySelector('.emoji-picker')).toBeNull();
 
         fireEvent.click(screen.getByTitle('Эмодзи'));
@@ -122,7 +93,9 @@ describe('App', () => {
 
         expect(screen.queryByAltText('template')).toBeNull();
 
-        const starTemplateBtn = container.querySelector('.template-btn[title="Звезда"]');
+        const starTemplateBtn = container.querySelector<HTMLButtonElement>('.template-btn[title="Звезда"]');
+        expect(starTemplateBtn).not.toBeNull();
+        if (!starTemplateBtn) return;
         fireEvent.click(starTemplateBtn);
         const overlay = screen.getByAltText('template');
         expect(overlay).toBeTruthy();
@@ -137,9 +110,9 @@ describe('App', () => {
     it('toggles brush size buttons properly', () => {
         render(<App />);
 
-        const smallBtn = screen.getByText('•');
-        const mediumBtn = screen.getByText('●');
-        const largeBtn = screen.getByText('⬤');
+        const smallBtn = screen.getByText<HTMLButtonElement>('•');
+        const mediumBtn = screen.getByText<HTMLButtonElement>('●');
+        const largeBtn = screen.getByText<HTMLButtonElement>('⬤');
 
         fireEvent.click(smallBtn);
         expect(smallBtn.disabled).toBe(true);

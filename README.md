@@ -1,6 +1,6 @@
 # Kids Paint 🎨
 
-An interactive, responsive, and kid-friendly web drawing and coloring application built with **React 19** and **Vite**.
+An interactive, responsive, and kid-friendly web drawing and coloring application built with **TypeScript**, **React 19**, and **Vite**.
 
 🌐 **Live Demo:** [https://ykrivopalov.github.io/kids-paint/](https://ykrivopalov.github.io/kids-paint/)
 
@@ -14,7 +14,7 @@ An interactive, responsive, and kid-friendly web drawing and coloring applicatio
   - **Spray (Распылитель)**: Realistic airbrush / spray particle effect.
   - **Eraser (Ластик)**: Easy touch-up eraser tool.
 - **⭐ Stamps (Штампики):**
-  - **Star (Звезда)**, **Heart (Сердце)**, **Flower (Цветок)**, **Circle (Круг)**, **Poo (Какашка)**, and **Sparkles (Блёстки)** stamps with one-click or continuous drag-stamping anywhere on the canvas.
+  - **Star (Звезда)**, **Heart (Сердце)**, **Flower (Цветок)**, **Circle (Круг)**, and **Sparkles (Блёстки)** stamps with one-click or continuous drag-stamping anywhere on the canvas.
   - Full color customization (palette + Rainbow mode).
   - Scalable with brush size controls.
 - **😀 Emoji Picker (Эмодзи):**
@@ -40,8 +40,10 @@ An interactive, responsive, and kid-friendly web drawing and coloring applicatio
 
 ## 🛠️ Tech Stack & Architecture
 
+- **Language:** [TypeScript](https://www.typescriptlang.org/) (`strict: true`, `erasableSyntaxOnly: true`)
 - **Framework:** [React 19](https://react.dev/)
 - **Bundler & Dev Server:** [Vite 5](https://vite.dev/)
+- **Testing:** [Vitest](https://vitest.dev/) + `jsdom` + [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/)
 - **Canvas Rendering:** HTML5 2D Canvas API
 - **CI / Deployment:** GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml), using reusable workflows from [`ykrivopalov/web-kit`](https://github.com/ykrivopalov/web-kit)) publishing automatically to GitHub Pages (manual `npm run deploy` via [`gh-pages`](https://www.npmjs.com/package/gh-pages) is also supported)
 
@@ -61,20 +63,31 @@ kids-paint/
 │   ├── assets/
 │   │   └── templates/       # SVG vector coloring outlines (car, cat, star, etc.)
 │   ├── components/
-│   │   ├── Canvas.jsx       # Core HTML5 Canvas drawing logic & pointer handlers
-│   │   ├── EmojiPicker.jsx  # Scrollable emoji selection panel
-│   │   ├── Modal.jsx        # Clear confirmation modal
-│   │   ├── TemplateSelector.jsx # Template picker panel
-│   │   └── Toolbar.jsx      # Tools, colors, size selection, and action buttons
+│   │   ├── Canvas.tsx       # Core HTML5 Canvas drawing logic & pointer handlers
+│   │   ├── EmojiPicker.tsx  # Scrollable emoji selection panel
+│   │   ├── Modal.tsx        # Clear confirmation modal
+│   │   ├── TemplateSelector.tsx # Template picker panel
+│   │   └── Toolbar.tsx      # Tools, colors, size selection, and action buttons
 │   ├── utils/
-│   │   └── floodFill.js     # Non-recursive 4-way flood fill algorithm & color utilities
-│   ├── App.jsx              # Main app state and layout coordination
+│   │   └── floodFill.ts     # Non-recursive 4-way flood fill algorithm & color utilities
+│   ├── App.tsx              # Main app state and layout coordination
 │   ├── App.css              # Layout & UI component styling
 │   ├── index.css            # Base stylesheet
-│   └── main.jsx             # React entry point
+│   ├── main.tsx             # React entry point
+│   └── types.ts             # Shared domain TypeScript types
 ├── tests/
-│   └── floodFill.test.js    # Unit tests for flood fill algorithm and edge cases
-├── vite.config.js           # Vite configuration with base path for GitHub Pages
+│   ├── helpers/
+│   │   └── mockCanvas.ts    # Typed 2D Canvas mock helper for component tests
+│   ├── App.test.tsx         # App and UI controls integration tests
+│   ├── Canvas.test.tsx      # Canvas drawing tools, stamps, fill, and ref API tests
+│   ├── floodFill.test.ts    # Unit tests for flood fill algorithm and edge cases
+│   └── setup.ts             # Vitest setup (RTL cleanup, PointerEvent polyfill)
+├── eslint.config.js         # ESLint 9 flat config with typescript-eslint
+├── tsconfig.base.json       # Shared strict TypeScript compiler options
+├── tsconfig.json            # App/DOM TypeScript config
+├── tsconfig.tests.json      # Tests TypeScript config
+├── tsconfig.node.json       # Vite config TypeScript config
+├── vite.config.ts           # Vite & Vitest configuration with base path for GitHub Pages
 ├── AGENTS.md                # Agent instructions (project specifics)
 ├── package.json
 └── README.md
@@ -86,7 +99,7 @@ kids-paint/
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) (v18 or higher recommended)
+- [Node.js](https://nodejs.org/) (v22.18.0 or higher recommended)
 - [npm](https://www.npmjs.com/)
 
 ### Installation
@@ -117,7 +130,7 @@ http://localhost:5173/kids-paint/
 
 ### Running Checks & Tests
 
-Run the full verification pipeline (ESLint, tests with coverage, and production build):
+Run the full verification pipeline (ESLint, TypeScript typecheck, Vitest tests with coverage, and production build):
 
 ```bash
 npm run check
@@ -127,8 +140,9 @@ Individual commands:
 
 ```bash
 npm run lint           # Run ESLint
-npm test               # Run unit tests (node --test)
-npm run test:coverage  # Run unit tests with coverage report
+npm run typecheck      # Run tsc across app, tests, and Vite config
+npm test               # Run tests (vitest run)
+npm run test:coverage  # Run tests with V8 coverage report
 ```
 
 A pre-push git hook (`.githooks/pre-push`) is configured automatically on `npm install` and runs `npm run check`.
