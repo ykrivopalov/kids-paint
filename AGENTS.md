@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Project-specific instructions for `kids-paint`. Shared engineering, testing, git-hook, and deploy rules come from the `web-agent-kit` skills (`ts-webapp-workflow`, `webapp-preview-and-deploy`, `ts-webapp-bootstrap`).
+Project-specific instructions for `kids-paint`. Shared engineering, testing, git-hook, and deploy rules live in [`ykrivopalov/web-kit`](https://github.com/ykrivopalov/web-kit) (`.agents/skills/ts-webapp-workflow`, `webapp-preview-and-deploy`, `ts-webapp-bootstrap`).
 
 ## Source of Truth
 
